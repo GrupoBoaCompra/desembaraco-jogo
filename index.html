@@ -1,0 +1,32 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Desembaraço</title>
+<style>body{margin:0;font-family:system-ui;background:#071a33;color:#fff;text-align:center}canvas{background:#fff7e8;border-radius:16px;max-width:96vw;touch-action:none}button{padding:10px 16px;border:0;border-radius:999px;background:#ff7a00;color:#fff;font-weight:700;margin:6px}</style></head>
+<body><h1>🧶 Desembaraço</h1><p id="info"></p><canvas id="c" width="640" height="520"></canvas><br>
+<button onclick="hint()">🎬 Dica</button><button onclick="reset()">Reiniciar</button><button onclick="next()">Próximo</button>
+<script>
+const levels=[["Fone de ouvido","🎧",5],["Carregador","🔌",6],["Extensão","🔋",6],["Mangueira","💧",7],["Varal","👕",7],["Luzes de festa","🎉",8],["Rede","🎣",8],["Cabos do estúdio","🎙️",9],["Enfeites","🎄",9],["Pisca-pisca de Natal","✨",10]];
+let lvl=+localStorage.getItem('desembaraco_lvl')||0,stars=JSON.parse(localStorage.getItem('desembaraco_stars')||'[]'),pts=[],edges=[],drag=null,moves=0,started=false;
+const cv=document.getElementById('c'),x=cv.getContext('2d');
+function sdk(e){try{if(window.PokiSDK){if(e==='loading')PokiSDK.gameLoadingFinished();if(e==='start')PokiSDK.gameplayStart();if(e==='stop')PokiSDK.gameplayStop();}if(window.CrazyGames&&CrazyGames.SDK&&CrazyGames.SDK.game){if(e==='start')CrazyGames.SDK.game.gameplayStart();if(e==='stop')CrazyGames.SDK.game.gameplayStop();}}catch(_){}}
+function beep(f){try{let a=new AudioContext(),o=a.createOscillator();o.frequency.value=f;o.connect(a.destination);o.start();o.stop(a.currentTime+.12)}catch(_){}}
+function setup(){let n=levels[lvl][2];pts=[];edges=[];moves=0;started=false;
+for(let i=0;i<n;i++){let a=i/n*Math.PI*2;pts.push({x:320+Math.cos(a)*210,y:260+Math.sin(a)*180})}
+for(let i=0;i<n;i++)edges.push([i,(i+1)%n]);for(let i=0;i<n;i+=2)edges.push([i,(i+2)%n]);
+// scramble
+pts.forEach(p=>{p.x=80+Math.random()*480;p.y=70+Math.random()*380});draw()}
+function seg(a,b,c,d){let r=(b.x-a.x)*(d.y-c.y)-(b.y-a.y)*(d.x-c.x);if(!r)return false;let t=((c.x-a.x)*(d.y-c.y)-(c.y-a.y)*(d.x-c.x))/r,u=((c.x-a.x)*(b.y-a.y)-(c.y-a.y)*(b.x-a.x))/r;return t>0&&t<1&&u>0&&u<1}
+function crosses(){let n=0;for(let i=0;i<edges.length;i++)for(let j=i+1;j<edges.length;j++){let a=edges[i],b=edges[j];if(a.includes(b[0])||a.includes(b[1]))continue;if(seg(pts[a[0]],pts[a[1]],pts[b[0]],pts[b[1]]))n++}return n}
+function draw(){x.clearRect(0,0,640,520);x.font='64px serif';x.fillText(levels[lvl][1],290,90);
+x.lineWidth=5;edges.forEach(e=>{x.strokeStyle='#0757d6';x.beginPath();x.moveTo(pts[e[0]].x,pts[e[0]].y);x.lineTo(pts[e[1]].x,pts[e[1]].y);x.stroke()});
+pts.forEach(p=>{x.fillStyle='#ff7a00';x.beginPath();x.arc(p.x,p.y,18,0,7);x.fill();x.strokeStyle='#fff';x.stroke()});
+let cr=crosses();document.getElementById('info').textContent=`Nível ${lvl+1}/10 — ${levels[lvl][0]} · cruzamentos: ${cr} · movimentos: ${moves} · ⭐ ${stars[lvl]||0}`;
+if(cr===0&&started){stars[lvl]=moves<15?3:moves<30?2:1;localStorage.setItem('desembaraco_stars',JSON.stringify(stars));sdk('stop');beep(880)}}
+function pos(e){let r=cv.getBoundingClientRect();let t=e.touches?e.touches[0]:e;return{x:(t.clientX-r.left)*640/r.width,y:(t.clientY-r.top)*520/r.height}}
+cv.onpointerdown=e=>{let p=pos(e);drag=pts.find(q=>Math.hypot(q.x-p.x,q.y-p.y)<28);if(!started){started=true;sdk('start')}};
+cv.onpointermove=e=>{if(drag){let p=pos(e);drag.x=p.x;drag.y=p.y;draw()}};
+cv.onpointerup=()=>{if(drag)moves++;drag=null;draw()};
+function reset(){setup()}function next(){lvl=Math.min(9,lvl+1);localStorage.setItem('desembaraco_lvl',lvl);setup()}
+function hint(){ // rewarded hook stub
+ if(window.PokiSDK&&PokiSDK.rewardedBreak){PokiSDK.rewardedBreak().then(ok=>{if(ok)doHint()})}else doHint()}
+function doHint(){pts.forEach((p,i)=>{let a=i/pts.length*Math.PI*2;p.x=320+Math.cos(a)*210;p.y=260+Math.sin(a)*180});moves+=5;draw()}
+setup();sdk('loading');
+</script></body></html>
